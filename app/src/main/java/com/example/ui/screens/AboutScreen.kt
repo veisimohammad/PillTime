@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 
@@ -93,6 +94,7 @@ fun AboutScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            textAlign = TextAlign.Justify,
                         )
                         Text(
                             "کارشناسی ارشد مهندسی الکترونیک",
@@ -109,11 +111,12 @@ fun AboutScreen(onBack: () -> Unit) {
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeading("معرفی برنامه")
+                SectionHeading("یادآور دارو")
                 Text(
                     "«یادآور دارو» برای ثبت و مدیریت یادآوری‌های شخصی و پیگیری زمان‌های تعیین‌شده طراحی شده است. این برنامه کمک می‌کند اطلاعات موردنیاز را در یک محیط منظم نگهداری کنید و یادآوری‌های روزمره را ساده‌تر مدیریت کنید. رابط کاربری فارسی و تقویم شمسی نیز برای دسترسی آسان‌تر و تجربه‌ای روان‌تر در نظر گرفته شده‌اند.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Justify,
                 )
             }
 
@@ -153,7 +156,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Justify,
             )
         }
     }
@@ -166,6 +169,7 @@ private fun SectionHeading(title: String) {
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Justify,
     )
 }
 
@@ -186,6 +190,7 @@ private fun FeatureLine(text: String) {
             text = text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Justify,
         )
     }
 }
