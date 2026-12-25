@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Capsule silhouette with subtle center split -->
+    <group
+        android:pivotX="49"
+        android:pivotY="49"
+        android:rotation="-45">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M36,36 L47.8,36 L47.8,62 L36,62 A13,13 0 0,1 36,36 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillAlpha="0.65"
+            android:pathData="M50.2,36 L62,36 A13,13 0 0,1 62,62 L50.2,62 Z" />
+    </group>
+
+    <!-- Clock ring and hands -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M64,49 A14.5,14.5 0 1,0 64,78 A14.5,14.5 0 1,0 64,49 Z M64,53 A10.5,10.5 0 1,1 64,74 A10.5,10.5 0 1,1 64,53 Z" />
+    <path
+        android:pathData="M64,63.5 L64,56"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M64,63.5 L69.5,66.2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M64,61.3 A2.2,2.2 0 1,0 64,65.7 A2.2,2.2 0 1,0 64,61.3 Z" />
+</vector>

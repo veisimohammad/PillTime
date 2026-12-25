@@ -1,0 +1,11 @@
+<resources>
+    <color name="daru_teal">#FF0F9D8A</color>
+    <color name="daru_indigo">#FF4F5BD5</color>
+    <color name="daru_coral">#FFFF7A59</color>
+    <color name="daru_light_bg">#FFF6F8FB</color>
+    <color name="daru_dark_bg">#FF0F141A</color>
+    <color name="daru_surface_light">#FFFFFFFF</color>
+    <color name="daru_surface_dark">#FF1A212B</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

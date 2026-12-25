@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle shadow below capsule for clean separation -->
+    <group
+        android:pivotX="50"
+        android:pivotY="52"
+        android:rotation="-45">
+        <path
+            android:fillColor="#260F141A"
+            android:pathData="M37,39 L63,39 A13,13 0 0,1 63,65 L37,65 A13,13 0 0,1 37,39 Z" />
+    </group>
+
+    <!-- Two-tone capsule tilted -45 deg: white left half, coral right half -->
+    <group
+        android:pivotX="49"
+        android:pivotY="49"
+        android:rotation="-45">
+        <!-- White left half -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M36,36 L49,36 L49,62 L36,62 A13,13 0 0,1 36,36 Z" />
+        <!-- Coral right half -->
+        <path
+            android:fillColor="#FFFF7A59"
+            android:pathData="M49,36 L62,36 A13,13 0 0,1 62,62 L49,62 Z" />
+        <!-- Subtle highlight sheen along top edge of capsule -->
+        <path
+            android:fillColor="#40FFFFFF"
+            android:pathData="M37,39.5 L47.5,39.5 L47.5,42.5 L37,42.5 A1.5,1.5 0 0,1 37,39.5 Z" />
+    </group>
+
+    <!-- Clock badge nestled at bottom-right inside safe zone -->
+    <!-- Outer accent halo ring -->
+    <path
+        android:fillColor="#FF1F7A8C"
+        android:pathData="M64,47 A16.5,16.5 0 1,0 64,80 A16.5,16.5 0 1,0 64,47 Z" />
+    <!-- Pure white clock face -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M64,50 A13.5,13.5 0 1,0 64,77 A13.5,13.5 0 1,0 64,50 Z" />
+
+    <!-- Minimal clock hour ticks (12, 3, 6, 9) -->
+    <path
+        android:fillColor="#FF98A6B5"
+        android:pathData="M63,52.2 L65,52.2 L65,54.8 L63,54.8 Z" />
+    <path
+        android:fillColor="#FF98A6B5"
+        android:pathData="M63,72.2 L65,72.2 L65,74.8 L63,74.8 Z" />
+    <path
+        android:fillColor="#FF98A6B5"
+        android:pathData="M52.2,62.5 L54.8,62.5 L54.8,64.5 L52.2,64.5 Z" />
+    <path
+        android:fillColor="#FF98A6B5"
+        android:pathData="M73.2,62.5 L75.8,62.5 L75.8,64.5 L73.2,64.5 Z" />
+
+    <!-- Clock hands clearly visible (hour to ~10:00, minute to ~2:00) -->
+    <path
+        android:pathData="M64,63.5 L64,55.5"
+        android:strokeColor="#FF1A212B"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M64,63.5 L70,66.5"
+        android:strokeColor="#FFFF7A59"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+    <!-- Center pin -->
+    <path
+        android:fillColor="#FF1A212B"
+        android:pathData="M64,61.2 A2.3,2.3 0 1,0 64,65.8 A2.3,2.3 0 1,0 64,61.2 Z" />
+</vector>

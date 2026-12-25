@@ -1,0 +1,6 @@
+{
+  "name": "یادآور دارو",
+  "description": "یادآور آفلاین دارو با تقویم شمسی، آلارم تمام‌صفحه، مدیریت افراد و نسخه‌ها، پیگیری موجودی و پشتیبان‌گیری محلی.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
