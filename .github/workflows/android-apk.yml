@@ -30,7 +30,7 @@ jobs:
 
       - name: Install Android SDK 37
         run: |
-          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+          sdkmanager "platforms;android-37"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
