@@ -3,12 +3,14 @@ package com.example.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -36,7 +39,7 @@ fun AboutScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("درباره من", fontWeight = FontWeight.Bold) },
+                title = { Text("درباره برنامه", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Rounded.ArrowBack, contentDescription = "بازگشت")
@@ -51,129 +54,138 @@ fun AboutScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(
                     PaddingValues(
-                        start = 20.dp,
-                        end = 20.dp,
-                        top = innerPadding.calculateTopPadding() + 20.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                        start = 22.dp,
+                        end = 22.dp,
+                        top = innerPadding.calculateTopPadding() + 18.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 28.dp,
                     )
                 ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Person,
-                        contentDescription = "نشان سازنده",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.height(60.dp),
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        "مهندس محمد ویسی",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "سازنده برنامه یادآور دارو",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        "نسخه ${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelLarge,
+                    Surface(
+                        modifier = Modifier.height(68.dp),
+                        shape = CircleShape,
                         color = MaterialTheme.colorScheme.primary,
-                    )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = "معرفی سازنده",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(17.dp),
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            "مهندس محمد ویسی",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Text(
+                            "کارشناسی ارشد مهندسی الکترونیک",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Text(
+                            "کارشناسی مهندسی نرم‌افزار",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
                 }
             }
 
-            AboutSection(title = "معرفی برنامه") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeading("معرفی برنامه")
                 Text(
-                    "«یادآور دارو» اپلیکیشنی برای ثبت و مدیریت یادآوری‌های شخصی مرتبط با داروها و پیگیری زمان‌های تعیین‌شده است. هدف از طراحی این برنامه، کمک به نظم‌بخشیدن به اطلاعات و یادآوری‌های روزمره، دسترسی آسان به اطلاعات ثبت‌شده و کاهش فراموش‌شدن یادآوری‌هاست. این برنامه با رابط کاربری فارسی و تقویم شمسی طراحی شده و تلاش می‌کند تجربه‌ای ساده، قابل‌فهم و کاربردی در اختیار کاربران قرار دهد.",
+                    "«یادآور دارو» برای ثبت و مدیریت یادآوری‌های شخصی و پیگیری زمان‌های تعیین‌شده طراحی شده است. این برنامه کمک می‌کند اطلاعات موردنیاز را در یک محیط منظم نگهداری کنید و یادآوری‌های روزمره را ساده‌تر مدیریت کنید. رابط کاربری فارسی و تقویم شمسی نیز برای دسترسی آسان‌تر و تجربه‌ای روان‌تر در نظر گرفته شده‌اند.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeading("امکانات برنامه")
+                FeatureLine("ثبت و مدیریت اطلاعات داروها")
+                FeatureLine("تنظیم یادآوری‌ها و اعلان‌ها")
+                FeatureLine("مشاهده و مدیریت زمان‌بندی یادآوری‌ها")
+                FeatureLine("پشتیبانی از تقویم شمسی")
+                FeatureLine("ذخیره اطلاعات به‌صورت محلی روی دستگاه")
+                FeatureLine("پشتیبان‌گیری و بازیابی اطلاعات")
+                FeatureLine("رابط کاربری فارسی و ساده")
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeading("رویکرد طراحی")
+                Text(
+                    "در توسعه این برنامه تلاش شده است سادگی استفاده، خوانایی اطلاعات، حفظ حریم خصوصی و پایداری عملکرد در اولویت باشد. اطلاعات ثبت‌شده به‌صورت محلی روی دستگاه نگهداری می‌شوند تا کاربر برای استفاده از امکانات اصلی برنامه به اتصال دائمی اینترنت وابسته نباشد.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeading("توضیحات مهم")
+                Text(
+                    "این برنامه ابزاری برای ثبت اطلاعات و یادآوری‌های شخصی است و جایگزین تشخیص، تجویز یا راهنمایی پزشک و داروساز نیست. درباره نوع دارو، مقدار مصرف و زمان‌بندی درمان، همواره مطابق دستور پزشک یا داروساز عمل کنید.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            AboutSection(title = "امکانات برنامه") {
-                AboutBullet("ثبت و مدیریت اطلاعات داروها")
-                AboutBullet("تنظیم یادآوری‌ها و اعلان‌ها")
-                AboutBullet("نمایش و مدیریت زمان‌بندی یادآوری‌ها")
-                AboutBullet("استفاده از تقویم شمسی")
-                AboutBullet("ذخیره اطلاعات به‌صورت محلی روی دستگاه")
-                AboutBullet("پشتیبان‌گیری و بازیابی اطلاعات")
-                AboutBullet("رابط کاربری فارسی و ساده")
-            }
-
-            AboutSection(title = "درباره سازنده") {
-                Text(
-                    "مهندس محمد ویسی",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "تحصیلات",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(6.dp))
-                AboutBullet("کارشناسی ارشد مهندسی الکترونیک")
-                AboutBullet("کارشناسی مهندسی نرم‌افزار")
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "در طراحی و توسعه نرم‌افزارها، تمرکز بر کاربردپذیری، سادگی رابط کاربری، حفظ حریم خصوصی کاربران، پایداری عملکرد و استفاده از فناوری‌های قابل‌اعتماد است. این برنامه نیز با همین رویکرد طراحی و توسعه داده شده است.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            AboutSection(title = "توضیحات مهم") {
-                Text(
-                    "این برنامه صرفاً ابزاری برای ثبت اطلاعات و یادآوری‌های شخصی است و جایگزین تشخیص، تجویز یا راهنمایی پزشک و داروساز نیست. درباره نوع دارو، مقدار مصرف و زمان‌بندی درمان، همواره از دستور پزشک یا داروساز پیروی کنید.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "نسخه ${BuildConfig.VERSION_NAME}",
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
     }
 }
 
 @Composable
-private fun AboutSection(
-    title: String,
-    content: @Composable () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            content()
-        }
-    }
-}
-
-@Composable
-private fun AboutBullet(text: String) {
+private fun SectionHeading(title: String) {
     Text(
-        text = "•  $text",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
     )
+}
+
+@Composable
+private fun FeatureLine(text: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = "✓",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
