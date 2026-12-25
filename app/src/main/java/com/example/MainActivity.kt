@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.PermissionHelper
 import com.example.data.db.MedicineEntity
 import com.example.ui.MainViewModel
+import com.example.ui.screens.AboutScreen
 import com.example.ui.screens.AddEditMedicineScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.MedicinesScreen
@@ -75,7 +76,7 @@ private enum class MainTab(
 }
 
 private enum class OverlayScreen {
-    NONE, ADD_EDIT_MEDICINE, PEOPLE, PRESCRIPTIONS
+    NONE, ADD_EDIT_MEDICINE, PEOPLE, PRESCRIPTIONS, ABOUT
 }
 
 class MainActivity : ComponentActivity() {
@@ -186,6 +187,8 @@ private fun DaruYadRoot(
                     onBack = { overlay = OverlayScreen.NONE },
                 )
             }
+
+            OverlayScreen.ABOUT -> AboutScreen(onBack = { overlay = OverlayScreen.NONE })
 
             OverlayScreen.NONE -> {
                 Scaffold(
@@ -321,6 +324,7 @@ private fun DaruYadRoot(
                             onExportBackup = viewModel::exportBackup,
                             onImportBackup = viewModel::importBackup,
                             contentPadding = contentPadding,
+                            onAboutClick = { overlay = OverlayScreen.ABOUT },
                         )
                     }
                 }
