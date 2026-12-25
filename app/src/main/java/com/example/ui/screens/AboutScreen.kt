@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,16 +48,16 @@ fun AboutScreen(onBack: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(
                     PaddingValues(
                         start = 20.dp,
                         end = 20.dp,
-                        top = innerPadding.calculateTopPadding() + 24.dp,
+                        top = innerPadding.calculateTopPadding() + 20.dp,
                         bottom = innerPadding.calculateBottomPadding() + 24.dp,
                     )
                 ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -67,22 +69,111 @@ fun AboutScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.height(56.dp))
-                    Spacer(Modifier.height(16.dp))
-                    Text("مهندس محمد ویسی", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Icon(
+                        imageVector = Icons.Rounded.Person,
+                        contentDescription = "نشان سازنده",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.height(60.dp),
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        "مهندس محمد ویسی",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
                     Spacer(Modifier.height(8.dp))
-                    Text("سازنده برنامه یادآور دارو", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(20.dp))
-                    Text("نسخه ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "سازنده برنامه یادآور دارو",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "نسخه ${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = "یادآور دارو ابزاری برای ثبت اطلاعات و یادآوری‌های شخصی است. این برنامه جایگزین تشخیص، تجویز یا راهنمایی پزشک و داروساز نیست.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-            )
+
+            AboutSection(title = "معرفی برنامه") {
+                Text(
+                    "«یادآور دارو» اپلیکیشنی برای ثبت و مدیریت یادآوری‌های شخصی مرتبط با داروها و پیگیری زمان‌های تعیین‌شده است. هدف از طراحی این برنامه، کمک به نظم‌بخشیدن به اطلاعات و یادآوری‌های روزمره، دسترسی آسان به اطلاعات ثبت‌شده و کاهش فراموش‌شدن یادآوری‌هاست. این برنامه با رابط کاربری فارسی و تقویم شمسی طراحی شده و تلاش می‌کند تجربه‌ای ساده، قابل‌فهم و کاربردی در اختیار کاربران قرار دهد.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            AboutSection(title = "امکانات برنامه") {
+                AboutBullet("ثبت و مدیریت اطلاعات داروها")
+                AboutBullet("تنظیم یادآوری‌ها و اعلان‌ها")
+                AboutBullet("نمایش و مدیریت زمان‌بندی یادآوری‌ها")
+                AboutBullet("استفاده از تقویم شمسی")
+                AboutBullet("ذخیره اطلاعات به‌صورت محلی روی دستگاه")
+                AboutBullet("پشتیبان‌گیری و بازیابی اطلاعات")
+                AboutBullet("رابط کاربری فارسی و ساده")
+            }
+
+            AboutSection(title = "درباره سازنده") {
+                Text(
+                    "مهندس محمد ویسی",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "تحصیلات",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(6.dp))
+                AboutBullet("کارشناسی ارشد مهندسی الکترونیک")
+                AboutBullet("کارشناسی مهندسی نرم‌افزار")
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "در طراحی و توسعه نرم‌افزارها، تمرکز بر کاربردپذیری، سادگی رابط کاربری، حفظ حریم خصوصی کاربران، پایداری عملکرد و استفاده از فناوری‌های قابل‌اعتماد است. این برنامه نیز با همین رویکرد طراحی و توسعه داده شده است.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            AboutSection(title = "توضیحات مهم") {
+                Text(
+                    "این برنامه صرفاً ابزاری برای ثبت اطلاعات و یادآوری‌های شخصی است و جایگزین تشخیص، تجویز یا راهنمایی پزشک و داروساز نیست. درباره نوع دارو، مقدار مصرف و زمان‌بندی درمان، همواره از دستور پزشک یا داروساز پیروی کنید.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun AboutSection(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun AboutBullet(text: String) {
+    Text(
+        text = "•  $text",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
