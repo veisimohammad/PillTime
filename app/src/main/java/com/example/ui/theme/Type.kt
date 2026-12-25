@@ -8,14 +8,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
+/**
+ * Vazirmatn with its real weight files.
+ * Keeping each weight mapped to its matching font file prevents synthetic bolding.
+ */
 val VazirmatnFontFamily = FontFamily(
-    Font(R.font.vazirmatn, FontWeight.Normal),
-    Font(R.font.vazirmatn, FontWeight.Medium),
-    Font(R.font.vazirmatn, FontWeight.SemiBold),
-    Font(R.font.vazirmatn, FontWeight.Bold),
+    Font(R.font.vazirmatn_regular, FontWeight.Normal),
+    Font(R.font.vazirmatn_medium, FontWeight.Medium),
+    Font(R.font.vazirmatn_semibold, FontWeight.SemiBold),
+    Font(R.font.vazirmatn_bold, FontWeight.Bold),
+    Font(R.font.vazirmatn_extrabold, FontWeight.ExtraBold),
 )
 
-// Elderly-friendly, generous sizing & line heights with Vazirmatn
+/**
+ * Monospaced Latin/numeric typeface for technical values and numeric readouts.
+ */
+val JetBrainsMonoFontFamily = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
+)
+
+// Keep the app's existing comfortable sizing while using the correct font weights.
 val DaruYadTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = VazirmatnFontFamily,
