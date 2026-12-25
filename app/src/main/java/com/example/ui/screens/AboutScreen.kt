@@ -73,7 +73,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Text("سازنده برنامه یادآور دارو", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(20.dp))
-                    Text("نسخه \${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text("نسخه ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
             }
             Spacer(Modifier.height(20.dp))
