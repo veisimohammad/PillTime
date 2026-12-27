@@ -1,5 +1,6 @@
 package com.example.data
 
+import androidx.room.withTransaction
 import com.example.data.db.AppDatabase
 import com.example.data.db.DoseLogEntity
 import com.example.data.db.MedicineEntity
@@ -134,15 +135,17 @@ class DaruRepository(private val db: AppDatabase) {
         logs: List<DoseLogEntity>,
         snoozes: List<SnoozeEntryEntity>,
     ) {
-        db.snoozeDao().deleteAll()
-        db.doseLogDao().deleteAll()
-        db.medicineDao().deleteAll()
-        db.prescriptionDao().deleteAll()
-        db.personDao().deleteAll()
-        people.forEach { db.personDao().insert(it) }
-        prescriptions.forEach { db.prescriptionDao().insert(it) }
-        medicines.forEach { db.medicineDao().insert(it) }
-        logs.forEach { db.doseLogDao().upsert(it) }
-        snoozes.forEach { db.snoozeDao().upsert(it) }
+        db.withTransaction {
+            db.snoozeDao().deleteAll()
+            db.doseLogDao().deleteAll()
+            db.medicineDao().deleteAll()
+            db.prescriptionDao().deleteAll()
+            db.personDao().deleteAll()
+            people.forEach { db.personDao().insert(it) }
+            prescriptions.forEach { db.prescriptionDao().insert(it) }
+            medicines.forEach { db.medicineDao().insert(it) }
+            logs.forEach { db.doseLogDao().upsert(it) }
+            snoozes.forEach { db.snoozeDao().upsert(it) }
+        }
     }
 }

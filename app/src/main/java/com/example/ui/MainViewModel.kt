@@ -236,7 +236,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
             repo.recordDoseAction(item.medicine.id, item.scheduledAtMillis, DoseStatus.SNOOZED)
-            AlarmScheduler.scheduleSnooze(app, item.medicine.id, triggerAt)
+            AlarmScheduler.scheduleSnooze(app, item.medicine.id, triggerAt, item.scheduledAtMillis)
             showMessage("یادآوری دوباره برای ${item.medicine.snoozeMinutes} دقیقه دیگر تنظیم شد.")
         }
     }

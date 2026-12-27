@@ -30,7 +30,11 @@ class AlarmReceiver : BroadcastReceiver() {
             try {
                 val app = context.applicationContext as DaruYadApp
                 val repo = app.repository
-                val medicines = medIds.toList().mapNotNull { repo.getMedicineById(it) }.filter { it.isEnabled }
+                // A snooze entry is removed once the dose is taken or skipped; don't ring again then.
+                val medicines = medIds.toList()
+                    .filter { !isSnooze || repo.getSnooze(it, scheduledAt) != null }
+                    .mapNotNull { repo.getMedicineById(it) }
+                    .filter { it.isEnabled }
                 if (medicines.isEmpty()) return@launch
 
                 // Immediately schedule next regular occurrence (unless this was a snooze trigger)
@@ -130,7 +134,7 @@ class AlarmActionReceiver : BroadcastReceiver() {
                                     )
                                 )
                                 repo.recordDoseAction(medId, scheduledAt, DoseStatus.SNOOZED)
-                                AlarmScheduler.scheduleSnooze(context, medId, triggerAt)
+                                AlarmScheduler.scheduleSnooze(context, medId, triggerAt, scheduledAt)
                             } else {
                                 repo.recordDoseAction(medId, scheduledAt, DoseStatus.SKIPPED, notes = "پایان تکرار یادآوری")
                             }

@@ -41,6 +41,7 @@ object AlarmScheduler {
                     medicineId = entry.medicineId,
                     triggerAtMillis = maxOf(entry.triggerAtMillis, now + 5_000L),
                     isSnooze = true,
+                    scheduledAtMillis = entry.originalScheduledAtMillis,
                 )
             }
         }
@@ -51,8 +52,12 @@ object AlarmScheduler {
         medicine: MedicineEntity,
         afterMillis: Long = System.currentTimeMillis(),
     ): Long? {
-        cancelMedicineAlarm(context, medicine.id)
-        if (!medicine.isEnabled) return null
+        if (!medicine.isEnabled) {
+            cancelMedicineAlarm(context, medicine.id)
+            return null
+        }
+        // Replace only the regular alarm; a pending snooze must survive.
+        cancelAlarm(context, medicine.id, isSnooze = false)
         val nextMillis = ScheduleEngine.nextOccurrenceAfter(medicine, afterMillis) ?: return null
         scheduleExact(context, medicine.id, nextMillis, isSnooze = false)
         return nextMillis
@@ -62,25 +67,27 @@ object AlarmScheduler {
         context: Context,
         medicineId: Long,
         triggerAtMillis: Long,
+        originalScheduledAtMillis: Long,
     ) {
-        scheduleExact(context, medicineId, triggerAtMillis, isSnooze = true)
+        scheduleExact(context, medicineId, triggerAtMillis, isSnooze = true, scheduledAtMillis = originalScheduledAtMillis)
     }
 
     fun cancelMedicineAlarm(context: Context, medicineId: Long) {
+        cancelAlarm(context, medicineId, isSnooze = false)
+        cancelAlarm(context, medicineId, isSnooze = true)
+    }
+
+    private fun cancelAlarm(context: Context, medicineId: Long, isSnooze: Boolean) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
-        listOf(false, true).forEach { isSnooze ->
-            val pi = buildAlarmPendingIntent(
-                context = context,
-                medicineId = medicineId,
-                triggerAtMillis = 0L,
-                isSnooze = isSnooze,
-                flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
-            )
-            if (pi != null) {
-                am.cancel(pi)
-                pi.cancel()
-            }
-        }
+        val pi = buildAlarmPendingIntent(
+            context = context,
+            medicineId = medicineId,
+            triggerAtMillis = 0L,
+            isSnooze = isSnooze,
+            flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        ) ?: return
+        am.cancel(pi)
+        pi.cancel()
     }
 
     private fun scheduleExact(
@@ -88,12 +95,14 @@ object AlarmScheduler {
         medicineId: Long,
         triggerAtMillis: Long,
         isSnooze: Boolean,
+        // Dose time used as the log key; differs from the ring time for snoozes.
+        scheduledAtMillis: Long = triggerAtMillis,
     ) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val pi = buildAlarmPendingIntent(
             context = context,
             medicineId = medicineId,
-            triggerAtMillis = triggerAtMillis,
+            triggerAtMillis = scheduledAtMillis,
             isSnooze = isSnooze,
             flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         ) ?: return

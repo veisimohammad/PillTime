@@ -210,8 +210,29 @@ class AlarmForegroundService : Service() {
             // Safety auto-stop after 5 minutes to protect battery
             autoStopJob = serviceScope.launch {
                 delay(5 * 60_000L)
+                postUnansweredNotifications()
                 stopPlaybackAndSelf()
             }
+        }
+    }
+
+    /** Keeps unanswered doses visible, with their actions, after the sound stops. */
+    private suspend fun postUnansweredNotifications() {
+        val app = applicationContext as DaruYadApp
+        val people = app.repository.getAllPeople().associate { it.id to it.name }
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        activeDoses.values.toList().groupBy { it.second }.forEach { (scheduledAt, doses) ->
+            val notifId = 10_000 + (scheduledAt / 60_000L % 4000L).toInt()
+            val notification = NotificationHelper.buildDoseNotification(
+                context = this,
+                medicines = doses.map { it.first },
+                personNames = people,
+                scheduledAtMillis = scheduledAt,
+                notificationId = notifId,
+                fullScreen = false,
+                silent = true,
+            )
+            runCatching { nm.notify(notifId, notification) }
         }
     }
 

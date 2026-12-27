@@ -164,7 +164,7 @@ class AlarmActivity : ComponentActivity() {
                                 item.scheduledAtMillis,
                                 DoseStatus.SNOOZED,
                             )
-                            AlarmScheduler.scheduleSnooze(this@AlarmActivity, med.id, triggerAt)
+                            AlarmScheduler.scheduleSnooze(this@AlarmActivity, med.id, triggerAt, item.scheduledAtMillis)
                         } else {
                             app.repository.recordDoseAction(
                                 item.medicineId,
