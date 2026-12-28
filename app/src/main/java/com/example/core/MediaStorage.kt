@@ -77,7 +77,7 @@ object MediaStorage {
     fun deleteUnused(context: Context, usedPaths: List<String?>) {
         val used = usedPaths.filterNotNull().map { File(it).name }.toSet()
         val cutoff = System.currentTimeMillis() - 24 * 3_600_000L
-        (photosDir(context).listFiles().orEmpty() + soundsDir(context).listFiles().orEmpty())
+        (photosDir(context).listFiles()?.toList().orEmpty() + soundsDir(context).listFiles()?.toList().orEmpty())
             .filter { it.isFile && it.name !in used && it.lastModified() < cutoff }
             .forEach { it.delete() }
     }

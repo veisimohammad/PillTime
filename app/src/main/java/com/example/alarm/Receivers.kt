@@ -145,7 +145,7 @@ class AlarmActionReceiver : BroadcastReceiver() {
                                     SnoozeEntryEntity(
                                         id = existing?.id ?: 0L,
                                         medicineId = medId,
-                                        originalScheduledAtMillis = doseAt
+                                        originalScheduledAtMillis = doseAt,
                                         triggerAtMillis = triggerAt,
                                         repeatCount = nextRepeat,
                                     )
