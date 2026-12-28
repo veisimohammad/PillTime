@@ -74,8 +74,10 @@ class DaruRepository(private val db: AppDatabase) {
     }
 
     suspend fun deleteMedicine(medicine: MedicineEntity) {
-        db.snoozeDao().deleteForMedicine(medicine.id)
-        db.medicineDao().delete(medicine)
+        db.withTransaction {
+            db.snoozeDao().deleteForMedicine(medicine.id)
+            db.medicineDao().update(medicine.copy(isArchived = true, isEnabled = false, trackStock = false, updatedAt = System.currentTimeMillis()))
+        }
     }
 
     suspend fun recordDoseAction(
@@ -108,9 +110,9 @@ class DaruRepository(private val db: AppDatabase) {
         val wasTaken = existing?.status == DoseStatus.TAKEN
         if (med.trackStock) {
             if (!wasTaken && status == DoseStatus.TAKEN) {
-                db.medicineDao().decrementStock(med.id, med.dosePerIntake, actionAtMillis)
+                db.medicineDao().decrementStock(med.id, med.dosePerIntake)
             } else if (wasTaken && status != DoseStatus.TAKEN) {
-                db.medicineDao().incrementStock(med.id, med.dosePerIntake, actionAtMillis)
+                db.medicineDao().incrementStock(med.id, med.dosePerIntake)
             }
         }
 
@@ -118,6 +120,14 @@ class DaruRepository(private val db: AppDatabase) {
             db.snoozeDao().deleteByKey(medicineId, scheduledAtMillis)
         }
         return db.medicineDao().getById(medicineId)
+    }
+
+    suspend fun getLog(medicineId: Long, scheduledAtMillis: Long): DoseLogEntity? =
+        db.doseLogDao().getByMedicineAndTime(medicineId, scheduledAtMillis)
+
+    suspend fun isResolved(medicineId: Long, scheduledAtMillis: Long): Boolean {
+        val status = getLog(medicineId, scheduledAtMillis)?.status
+        return status == DoseStatus.TAKEN || status == DoseStatus.SKIPPED || status == DoseStatus.MISSED
     }
 
     suspend fun deleteDoseLog(log: DoseLogEntity) = db.doseLogDao().delete(log)

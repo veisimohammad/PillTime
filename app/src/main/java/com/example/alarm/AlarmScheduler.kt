@@ -24,18 +24,17 @@ object AlarmScheduler {
     /**
      * Reschedules all enabled medicines + active snoozes.
      */
-    suspend fun rescheduleAll(context: Context, repository: DaruRepository) {
+    suspend fun rescheduleAll(context: Context, repository: DaruRepository, restorePastSnoozes: Boolean = true) {
         val now = System.currentTimeMillis()
         val medicines = repository.getAllMedicines()
         medicines.forEach { med ->
-            cancelMedicineAlarm(context, med.id)
-            if (med.isEnabled) {
-                scheduleNextForMedicine(context, med, now)
-            }
+            // Replaces regular alarms while preserving active snoozes.
+            scheduleNextForMedicine(context, med, now)
         }
         val snoozes = repository.getAllSnoozes()
         snoozes.forEach { entry ->
-            if (entry.triggerAtMillis > now - 60_000L) {
+            val earliest = if (restorePastSnoozes) now - 60_000L else now
+            if (entry.triggerAtMillis > earliest) {
                 scheduleExact(
                     context = context,
                     medicineId = entry.medicineId,
@@ -45,6 +44,7 @@ object AlarmScheduler {
                 )
             }
         }
+        MissedDoses.record(context, repository)
     }
 
     fun scheduleNextForMedicine(

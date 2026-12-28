@@ -36,6 +36,7 @@ enum class DoseStatus(val persianTitle: String) {
     TAKEN("مصرف شد"),
     SKIPPED("رد شد"),
     SNOOZED("به تعویق افتاد"),
+    MISSED("فراموش شد"),
 }
 
 enum class TimelineStatus(val persianTitle: String) {
@@ -44,4 +45,5 @@ enum class TimelineStatus(val persianTitle: String) {
     SNOOZED("در انتظار مجدد"),
     DUE("سررسید مصرف"),
     UPCOMING("در پیش رو"),
+    MISSED("فراموش شد"),
 }

@@ -59,6 +59,20 @@ object PersianFormat {
         return digits(formatted)
     }
 
+    /** Parses Latin, Persian and Arabic digits and decimal separators. */
+    fun parseDecimal(text: String): Double? {
+        val latin = text.trim().mapNotNull { ch ->
+            when (ch) {
+                in '۰'..'۹' -> '0' + (ch - '۰')
+                in '٠'..'٩' -> '0' + (ch - '٠')
+                '٫', ',', '،' -> '.'
+                '٬' -> null
+                else -> ch
+            }
+        }.joinToString("")
+        return latin.toDoubleOrNull()?.takeIf { it.isFinite() }
+    }
+
     fun percent(value: Int): String = "${digits(value.coerceIn(0, 100))}٪"
 }
 

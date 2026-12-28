@@ -26,5 +26,5 @@ class RoomConverters {
 
     @TypeConverter fun fromDoseStatus(value: DoseStatus): String = value.name
     @TypeConverter fun toDoseStatus(value: String): DoseStatus =
-        runCatching { DoseStatus.valueOf(value) }.getOrDefault(DoseStatus.TAKEN)
+        runCatching { DoseStatus.valueOf(value) }.getOrDefault(DoseStatus.SKIPPED)
 }

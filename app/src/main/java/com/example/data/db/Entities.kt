@@ -1,5 +1,6 @@
 package com.example.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -81,6 +82,7 @@ data class MedicineEntity(
     val monthlyDaysCsv: String = "1",
     // Per-medicine alerts
     val isEnabled: Boolean = true,
+    @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
     val alertMode: AlertMode = AlertMode.NOTIFICATION,
     val soundType: SoundType = SoundType.DEFAULT_NOTIFICATION,
     val soundUri: String? = null,

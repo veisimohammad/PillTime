@@ -1,5 +1,8 @@
 package com.example.alarm
 
+import com.example.scheduling.ScheduleEngine
+import com.example.data.DaruRepository
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -25,6 +28,8 @@ object NotificationHelper {
 
     const val EXTRA_MEDICINE_IDS = "extra_medicine_ids"
     const val EXTRA_SCHEDULED_AT = "extra_scheduled_at"
+    const val EXTRA_SCHEDULED_ATS = "extra_scheduled_ats"
+    const val CHANNEL_MISSED = "daru_missed_channel"
     const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
     const val EXTRA_IS_SNOOZE = "extra_is_snooze"
     const val EXTRA_ACTION_TYPE = "extra_action_type"
@@ -145,6 +150,7 @@ object NotificationHelper {
         notificationId: Int,
         fullScreen: Boolean = false,
         silent: Boolean = false,
+        scheduledTimes: LongArray? = null,
     ): Notification {
         val primary = medicines.first()
         val channelId = if (fullScreen || silent) {
@@ -181,9 +187,9 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val takenIntent = actionPendingIntent(context, ACTION_TAKEN, medIds, scheduledAtMillis, notificationId, 1)
-        val snoozeIntent = actionPendingIntent(context, ACTION_SNOOZE, medIds, scheduledAtMillis, notificationId, 2)
-        val skipIntent = actionPendingIntent(context, ACTION_SKIP, medIds, scheduledAtMillis, notificationId, 3)
+        val takenIntent = actionPendingIntent(context, ACTION_TAKEN, medIds, scheduledAtMillis, notificationId, 1, scheduledTimes)
+        val snoozeIntent = actionPendingIntent(context, ACTION_SNOOZE, medIds, scheduledAtMillis, notificationId, 2, scheduledTimes)
+        val skipIntent = actionPendingIntent(context, ACTION_SKIP, medIds, scheduledAtMillis, notificationId, 3, scheduledTimes)
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_capsule)
@@ -221,12 +227,14 @@ object NotificationHelper {
         scheduledAtMillis: Long,
         notificationId: Int,
         offset: Int,
+        scheduledTimes: LongArray?,
     ): PendingIntent {
         val intent = Intent(context, AlarmActionReceiver::class.java).apply {
             this.action = action
             putExtra(EXTRA_MEDICINE_IDS, medicineIds)
             putExtra(EXTRA_SCHEDULED_AT, scheduledAtMillis)
             putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+            scheduledTimes?.let { putExtra(EXTRA_SCHEDULED_ATS, it) }
         }
         return PendingIntent.getBroadcast(
             context,
@@ -234,6 +242,41 @@ object NotificationHelper {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+    }
+
+    suspend fun clearDoseNotifications(context: Context, repository: DaruRepository, medicineId: Long, scheduledAtMillis: Long) {
+        if (AlarmForegroundService.activeItems.value.any { it.medicineId == medicineId && it.scheduledAtMillis == scheduledAtMillis }) {
+            AlarmForegroundService.dismiss(context, longArrayOf(medicineId))
+        }
+        val minute = scheduledAtMillis / 60_000L
+        val othersPending = repository.getEnabledMedicines().any { other ->
+            other.id != medicineId && ScheduleEngine.dosesForDay(other, scheduledAtMillis).any {
+                it / 60_000L == minute && !repository.isResolved(other.id, it)
+            }
+        }
+        if (!othersPending) {
+            val nm = context.getSystemService(NotificationManager::class.java) ?: return
+            val slot = (minute % 4000L).toInt()
+            nm.cancel(5000 + slot)
+            nm.cancel(10_000 + slot)
+        }
+    }
+
+    fun showMissedNotification(context: Context, count: Int) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_MISSED, "نوبت‌های فراموش‌شده", NotificationManager.IMPORTANCE_HIGH))
+        }
+        val open = PendingIntent.getActivity(context, 300_000, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, CHANNEL_MISSED)
+            .setSmallIcon(R.drawable.ic_notification_capsule)
+            .setContentTitle("نوبت دارو ثبت نشده است")
+            .setContentText("${PersianFormat.digits(count)} نوبت فراموش‌شده را در برنامه بررسی کنید.")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { nm.notify(300_000, notification) }
     }
 
     fun showLowStockNotification(context: Context, medicine: MedicineEntity) {

@@ -127,6 +127,7 @@ class AlarmActivity : ComponentActivity() {
             val now = System.currentTimeMillis()
             items.forEach { item ->
                 when (status) {
+                    DoseStatus.MISSED -> Unit
                     DoseStatus.TAKEN -> {
                         val updated = app.repository.recordDoseAction(
                             item.medicineId,

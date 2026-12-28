@@ -156,6 +156,11 @@ fun StatusBadge(status: TimelineStatus, modifier: Modifier = Modifier) {
             MaterialTheme.colorScheme.tertiary,
             Icons.Rounded.NotificationsActive,
         )
+        TimelineStatus.MISSED -> Triple(
+            if (isDark) StatusSkippedBgDark else StatusSkippedBgLight,
+            if (isDark) Color(0xFFF87171) else StatusSkipped,
+            Icons.Rounded.Warning,
+        )
         TimelineStatus.UPCOMING -> Triple(
             if (isDark) StatusPendingBgDark else StatusPendingBgLight,
             if (isDark) Color(0xFFA5B4FC) else StatusPending,

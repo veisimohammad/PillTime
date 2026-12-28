@@ -11,6 +11,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.core.PermissionHelper
 import com.example.data.db.MedicineEntity
 import com.example.ui.MainViewModel
@@ -140,6 +145,14 @@ private fun DaruYadRoot(
         }
     }
 
+    val liveMedicines = state.medicines.filterNot { it.isArchived }
+    var permissionsMissing by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        val permissions = PermissionHelper.snapshot(context)
+        permissionsMissing = !permissions.notificationsGranted || !permissions.exactAlarmGranted
+        onPauseOrDispose { }
+    }
+
     Crossfade(targetState = overlay, label = "root_overlay") { activeOverlay ->
         when (activeOverlay) {
             OverlayScreen.ADD_EDIT_MEDICINE -> {
@@ -162,8 +175,8 @@ private fun DaruYadRoot(
             }
 
             OverlayScreen.PEOPLE -> {
-                val counts = remember(state.medicines) {
-                    state.medicines.groupingBy { it.personId }.eachCount()
+                val counts = remember(liveMedicines) {
+                    liveMedicines.groupingBy { it.personId }.eachCount()
                 }
                 PeopleScreen(
                     people = state.people,
@@ -175,8 +188,8 @@ private fun DaruYadRoot(
             }
 
             OverlayScreen.PRESCRIPTIONS -> {
-                val counts = remember(state.medicines) {
-                    state.medicines.mapNotNull { it.prescriptionId }.groupingBy { it }.eachCount()
+                val counts = remember(liveMedicines) {
+                    liveMedicines.mapNotNull { it.prescriptionId }.groupingBy { it }.eachCount()
                 }
                 PrescriptionsScreen(
                     prescriptions = state.prescriptions,
@@ -196,6 +209,7 @@ private fun DaruYadRoot(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                     topBar = {
+                        Column {
                         TopAppBar(
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.background,
@@ -213,6 +227,18 @@ private fun DaruYadRoot(
                                 )
                             },
                         )
+                        if (permissionsMissing) {
+                            Text(
+                                text = "یادآورها ممکن است کار نکنند. برای تنظیم مجوزها لمس کنید.",
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.errorContainer)
+                                    .clickable { currentTab = MainTab.SETTINGS }
+                                    .padding(16.dp),
+                            )
+                        }
+                        }
                     },
                     bottomBar = {
                         NavigationBar(
@@ -266,7 +292,7 @@ private fun DaruYadRoot(
                             summary = todaySummary,
                             people = state.people,
                             selectedPersonId = state.selectedTodayPersonId,
-                            lowStockCount = state.medicines.count { it.isLowStock },
+                            lowStockCount = liveMedicines.count { it.isLowStock },
                             onSelectPerson = viewModel::setTodayPersonFilter,
                             onShiftDay = viewModel::shiftSelectedDay,
                             onPickDate = viewModel::setSelectedDate,
@@ -282,7 +308,7 @@ private fun DaruYadRoot(
                         )
 
                         MainTab.MEDICINES -> MedicinesScreen(
-                            medicines = state.medicines,
+                            medicines = liveMedicines,
                             people = state.people,
                             prescriptions = state.prescriptions,
                             selectedPersonFilter = state.selectedMedicinePersonFilter,

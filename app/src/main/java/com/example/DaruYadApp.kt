@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import com.example.core.MediaStorage
 import com.example.alarm.AlarmScheduler
 import com.example.alarm.NotificationHelper
 import com.example.data.DaruRepository
@@ -22,7 +23,9 @@ class DaruYadApp : Application() {
         super.onCreate()
         NotificationHelper.ensureSystemChannels(this)
         appScope.launch {
-            AlarmScheduler.rescheduleAll(this@DaruYadApp, repository)
+            AlarmScheduler.rescheduleAll(this@DaruYadApp, repository, restorePastSnoozes = false)
+            val medicines = repository.getAllMedicines()
+            MediaStorage.deleteUnused(this@DaruYadApp, medicines.flatMap { listOf(it.photoPath, it.soundUri) })
         }
     }
 }

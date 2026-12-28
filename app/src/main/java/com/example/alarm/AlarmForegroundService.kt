@@ -1,5 +1,6 @@
 package com.example.alarm
 
+import android.net.Uri
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
@@ -89,8 +90,9 @@ class AlarmForegroundService : Service() {
                 if (activeDoses.isEmpty()) stopPlaybackAndSelf()
                 return@launch
             }
-            loaded.forEach { med ->
-                activeDoses[med.id] = med to scheduledAt
+            val scheduledTimes = intent?.getLongArrayExtra(NotificationHelper.EXTRA_SCHEDULED_ATS)
+            loaded.forEachIndexed { index, med ->
+                activeDoses[med.id] = med to (scheduledTimes?.getOrNull(index) ?: scheduledAt)
             }
 
             val allMeds = activeDoses.values.map { it.first }
@@ -103,6 +105,7 @@ class AlarmForegroundService : Service() {
                 notificationId = FOREGROUND_NOTIFICATION_ID,
                 fullScreen = true,
                 silent = true,
+                scheduledTimes = activeDoses.values.map { it.second }.toLongArray(),
             )
             startForeground(FOREGROUND_NOTIFICATION_ID, notification)
 
@@ -126,6 +129,12 @@ class AlarmForegroundService : Service() {
                 val primary = allMeds.first()
                 startAlarmAudio(primary)
                 vibrator = triggerVibrationLoop(primary.vibrate)
+            }
+            autoStopJob?.cancel()
+            autoStopJob = serviceScope.launch {
+                delay(5 * 60_000L)
+                postUnansweredNotifications()
+                stopPlaybackAndSelf()
             }
 
             // Launch AlarmActivity over lock screen
@@ -166,54 +175,54 @@ class AlarmForegroundService : Service() {
                 notificationId = FOREGROUND_NOTIFICATION_ID,
                 fullScreen = true,
                 silent = true,
+                scheduledTimes = activeDoses.values.map { it.second }.toLongArray(),
             )
             nm?.notify(FOREGROUND_NOTIFICATION_ID, notif)
         }
     }
 
     private fun startAlarmAudio(medicine: MedicineEntity) {
-        val uri = NotificationHelper.resolveSoundUri(medicine)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        runCatching {
-            val targetVol = (medicine.volumePercent.coerceIn(10, 100) / 100f)
-            val startVol = if (medicine.gradualVolume) targetVol * 0.15f else targetVol
-            val mp = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                if (uri.scheme == "file" && uri.path != null && File(uri.path!!).exists()) {
-                    setDataSource(uri.path)
-                } else {
-                    setDataSource(this@AlarmForegroundService, uri)
+        val targetVol = medicine.volumePercent.coerceIn(10, 100) / 100f
+        val startVol = if (medicine.gradualVolume) targetVol * 0.15f else targetVol
+        val candidates = listOfNotNull(
+            NotificationHelper.resolveSoundUri(medicine),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+        ).distinct()
+        mediaPlayer = candidates.firstNotNullOfOrNull { uri -> createPlayer(uri, startVol) }
+        if (mediaPlayer != null && medicine.gradualVolume) {
+            rampJob = serviceScope.launch {
+                val steps = 20
+                for (i in 1..steps) {
+                    delay(1_000L)
+                    val vol = (targetVol * 0.15f) + (targetVol * 0.85f * (i.toFloat() / steps))
+                    runCatching { mediaPlayer?.setVolume(vol, vol) }
                 }
-                isLooping = true
-                prepare()
-                setVolume(startVol, startVol)
-                start()
-            }
-            mediaPlayer = mp
-
-            if (medicine.gradualVolume) {
-                rampJob = serviceScope.launch {
-                    val steps = 20
-                    for (i in 1..steps) {
-                        delay(1_000L)
-                        val vol = (targetVol * 0.15f) + (targetVol * 0.85f * (i.toFloat() / steps))
-                        runCatching { mediaPlayer?.setVolume(vol, vol) }
-                    }
-                }
-            }
-
-            // Safety auto-stop after 5 minutes to protect battery
-            autoStopJob = serviceScope.launch {
-                delay(5 * 60_000L)
-                postUnansweredNotifications()
-                stopPlaybackAndSelf()
             }
         }
+    }
+
+    private fun createPlayer(uri: Uri, volume: Float): MediaPlayer? {
+        val player = MediaPlayer()
+        return runCatching {
+            player.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            val path = uri.path
+            if (uri.scheme == "file" && path != null && File(path).exists()) {
+                player.setDataSource(path)
+            } else {
+                player.setDataSource(this, uri)
+            }
+            player.isLooping = true
+            player.prepare()
+            player.setVolume(volume, volume)
+            player.start()
+            player
+        }.onFailure { player.release() }.getOrNull()
     }
 
     /** Keeps unanswered doses visible, with their actions, after the sound stops. */
@@ -231,6 +240,7 @@ class AlarmForegroundService : Service() {
                 notificationId = notifId,
                 fullScreen = false,
                 silent = true,
+                scheduledTimes = doses.map { it.second }.toLongArray(),
             )
             runCatching { nm.notify(notifId, notification) }
         }
@@ -281,19 +291,20 @@ class AlarmForegroundService : Service() {
         private val _activeItems = MutableStateFlow<List<ActiveAlarmItem>>(emptyList())
         val activeItems = _activeItems.asStateFlow()
 
-        fun start(context: Context, medicineIds: LongArray, scheduledAtMillis: Long) {
+        fun start(context: Context, medicineIds: LongArray, scheduledAtMillis: Long, scheduledTimes: LongArray? = null): Boolean {
             val intent = Intent(context, AlarmForegroundService::class.java).apply {
                 action = ACTION_START
                 putExtra(NotificationHelper.EXTRA_MEDICINE_IDS, medicineIds)
                 putExtra(NotificationHelper.EXTRA_SCHEDULED_AT, scheduledAtMillis)
+                scheduledTimes?.let { putExtra(NotificationHelper.EXTRA_SCHEDULED_ATS, it) }
             }
-            runCatching {
+            return runCatching {
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                     context.startForegroundService(intent)
                 } else {
                     context.startService(intent)
                 }
-            }
+            }.isSuccess
         }
 
         fun dismiss(context: Context, medicineIds: LongArray) {

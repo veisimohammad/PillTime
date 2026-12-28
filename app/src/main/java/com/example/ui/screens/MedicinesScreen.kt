@@ -186,7 +186,7 @@ fun MedicinesScreen(
     pendingDelete?.let { med ->
         ConfirmDeleteDialog(
             title = "حذف دارو",
-            message = "آیا از حذف «${med.name}» و تمام سوابق و یادآورهای آن مطمئن هستید؟",
+            message = "آیا از حذف «${med.name}» و یادآورهای آن مطمئن هستید؟ سوابق مصرف باقی می‌ماند.",
             onConfirm = {
                 onDeleteMedicine(med)
                 pendingDelete = null

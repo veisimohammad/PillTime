@@ -42,7 +42,7 @@ data class BackupSummary(
  */
 object BackupManager {
     private const val ENTRY_DATA = "data.json"
-    private const val BACKUP_VERSION = 1
+    private const val BACKUP_VERSION = 2
 
     suspend fun exportToUri(
         context: Context,
@@ -106,6 +106,7 @@ object BackupManager {
                             put("weekdaysCsv", m.weekdaysCsv)
                             put("monthlyDaysCsv", m.monthlyDaysCsv)
                             put("isEnabled", m.isEnabled)
+                            put("isArchived", m.isArchived)
                             put("alertMode", m.alertMode.name)
                             put("soundType", m.soundType.name)
                             put(
@@ -250,6 +251,7 @@ object BackupManager {
 
             val raw = jsonText ?: throw IllegalStateException("فایل پشتیبان معتبر نیست")
             val root = JSONObject(raw)
+            require(root.optInt("version", 0) in 1..BACKUP_VERSION) { "نسخه فایل پشتیبان پشتیبانی نمی‌شود" }
 
             val people = mutableListOf<PersonEntity>()
             val peopleArr = root.optJSONArray("people") ?: JSONArray()
@@ -320,6 +322,7 @@ object BackupManager {
                         weekdaysCsv = o.optString("weekdaysCsv", "0,1,2,3,4,5,6"),
                         monthlyDaysCsv = o.optString("monthlyDaysCsv", "1"),
                         isEnabled = o.optBoolean("isEnabled", true),
+                        isArchived = o.optBoolean("isArchived", false),
                         alertMode = runCatching { AlertMode.valueOf(o.optString("alertMode")) }
                             .getOrDefault(AlertMode.NOTIFICATION),
                         soundType = soundType,
@@ -337,7 +340,7 @@ object BackupManager {
                         stockUnit = o.optString("stockUnit", "عدد"),
                         lowStockThreshold = o.optDouble("lowStockThreshold", 5.0),
                         createdAt = o.optLong("createdAt", System.currentTimeMillis()),
-                        updatedAt = o.optLong("updatedAt", System.currentTimeMillis()),
+                        updatedAt = System.currentTimeMillis(),
                     )
                 )
             }
@@ -346,6 +349,7 @@ object BackupManager {
             val lArr = root.optJSONArray("doseLogs") ?: JSONArray()
             for (i in 0 until lArr.length()) {
                 val o = lArr.getJSONObject(i)
+                val status = runCatching { DoseStatus.valueOf(o.optString("status")) }.getOrNull() ?: continue
                 logs.add(
                     DoseLogEntity(
                         id = o.getLong("id"),
@@ -356,8 +360,7 @@ object BackupManager {
                         medicineColorHex = o.optLong("medicineColorHex", 0xFF0F9D8A),
                         scheduledAtMillis = o.getLong("scheduledAtMillis"),
                         actionAtMillis = o.getLong("actionAtMillis"),
-                        status = runCatching { DoseStatus.valueOf(o.optString("status")) }
-                            .getOrDefault(DoseStatus.TAKEN),
+                        status = status,
                         snoozeCount = o.optInt("snoozeCount", 0),
                         notes = o.optString("notes", ""),
                     )

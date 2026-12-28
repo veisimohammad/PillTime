@@ -210,7 +210,7 @@ object ScheduleEngine {
     fun calculateAdherencePercent(logs: List<DoseLogEntity>): Int {
         val taken = logs.count { it.status == DoseStatus.TAKEN }
         val skipped = logs.count { it.status == DoseStatus.SKIPPED }
-        val total = taken + skipped
+        val total = taken + skipped + logs.count { it.status == DoseStatus.MISSED }
         if (total == 0) return 0
         return ((taken * 100.0) / total).toInt().coerceIn(0, 100)
     }

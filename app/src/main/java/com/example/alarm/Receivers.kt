@@ -33,6 +33,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 // A snooze entry is removed once the dose is taken or skipped; don't ring again then.
                 val medicines = medIds.toList()
                     .filter { !isSnooze || repo.getSnooze(it, scheduledAt) != null }
+                    .filter { !repo.isResolved(it, scheduledAt) }
                     .mapNotNull { repo.getMedicineById(it) }
                     .filter { it.isEnabled }
                 if (medicines.isEmpty()) return@launch
@@ -52,19 +53,27 @@ class AlarmReceiver : BroadcastReceiver() {
                             kotlin.math.abs(it - scheduledAt) < 60_000L
                         }
                 }
-                val finalMeds = if (isSnooze) medicines else sameMinuteMeds.ifEmpty { medicines }
+                val candidates = if (isSnooze) medicines else sameMinuteMeds.ifEmpty { medicines }
+                val paired = candidates.map { med ->
+                    val doseAt = ScheduleEngine.dosesForDay(med, scheduledAt)
+                        .firstOrNull { it / 60_000L == scheduledAt / 60_000L } ?: scheduledAt
+                    med to doseAt
+                }.filter { (med, doseAt) -> !repo.isResolved(med.id, doseAt) }
+                val finalMeds = paired.map { it.first }
+                val scheduledTimes = paired.map { it.second }.toLongArray()
+                if (finalMeds.isEmpty()) return@launch
                 val people = repo.getAllPeople().associate { it.id to it.name }
 
                 val hasFullScreen = finalMeds.any { it.alertMode == AlertMode.FULL_SCREEN_ALARM }
                 val hasCustomFile = finalMeds.any { it.soundType == SoundType.CUSTOM_FILE }
 
-                if (hasFullScreen || hasCustomFile) {
-                    AlarmForegroundService.start(
-                        context = context,
-                        medicineIds = finalMeds.map { it.id }.toLongArray(),
-                        scheduledAtMillis = scheduledAt,
-                    )
-                } else {
+                val serviceStarted = (hasFullScreen || hasCustomFile) && AlarmForegroundService.start(
+                    context = context,
+                    medicineIds = finalMeds.map { it.id }.toLongArray(),
+                    scheduledAtMillis = scheduledAt,
+                    scheduledTimes = scheduledTimes,
+                )
+                if (!serviceStarted) {
                     val nm = context.getSystemService(NotificationManager::class.java)
                     val notifId = 5000 + (scheduledAt / 60_000L % 4000L).toInt()
                     val notif = NotificationHelper.buildDoseNotification(
@@ -75,6 +84,7 @@ class AlarmReceiver : BroadcastReceiver() {
                         notificationId = notifId,
                         fullScreen = false,
                         silent = false,
+                        scheduledTimes = scheduledTimes,
                     )
                     runCatching { nm?.notify(notifId, notif) }
                 }
@@ -90,6 +100,7 @@ class AlarmActionReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         val medIds = intent.getLongArrayExtra(NotificationHelper.EXTRA_MEDICINE_IDS) ?: longArrayOf()
         val scheduledAt = intent.getLongExtra(NotificationHelper.EXTRA_SCHEDULED_AT, System.currentTimeMillis())
+        val scheduledTimes = intent.getLongArrayExtra(NotificationHelper.EXTRA_SCHEDULED_ATS)
         val notifId = intent.getIntExtra(NotificationHelper.EXTRA_NOTIFICATION_ID, -1)
         val action = intent.action ?: ""
 
@@ -104,23 +115,29 @@ class AlarmActionReceiver : BroadcastReceiver() {
 
                 when (action) {
                     NotificationHelper.ACTION_TAKEN -> {
-                        medIds.forEach { medId ->
-                            val updated = repo.recordDoseAction(medId, scheduledAt, DoseStatus.TAKEN)
+                        medIds.forEachIndexed { index, medId ->
+                            val doseAt = scheduledTimes?.getOrNull(index) ?: scheduledAt
+                            if (repo.isResolved(medId, doseAt)) return@forEachIndexed
+                            val updated = repo.recordDoseAction(medId, doseAt, DoseStatus.TAKEN)
                             if (updated != null && updated.isLowStock) {
                                 NotificationHelper.showLowStockNotification(context, updated)
                             }
                         }
                     }
                     NotificationHelper.ACTION_SKIP -> {
-                        medIds.forEach { medId ->
-                            repo.recordDoseAction(medId, scheduledAt, DoseStatus.SKIPPED)
+                        medIds.forEachIndexed { index, medId ->
+                            val doseAt = scheduledTimes?.getOrNull(index) ?: scheduledAt
+                            if (repo.isResolved(medId, doseAt)) return@forEachIndexed
+                            repo.recordDoseAction(medId, doseAt, DoseStatus.SKIPPED)
                         }
                     }
                     NotificationHelper.ACTION_SNOOZE -> {
                         val now = System.currentTimeMillis()
-                        medIds.forEach { medId ->
-                            val med = repo.getMedicineById(medId) ?: return@forEach
-                            val existing = repo.getSnooze(medId, scheduledAt)
+                        medIds.forEachIndexed { index, medId ->
+                            val doseAt = scheduledTimes?.getOrNull(index) ?: scheduledAt
+                            if (repo.isResolved(medId, doseAt)) return@forEachIndexed
+                            val med = repo.getMedicineById(medId) ?: return@forEachIndexed
+                            val existing = repo.getSnooze(medId, doseAt)
                             val nextRepeat = (existing?.repeatCount ?: 0) + 1
                             if (ScheduleEngine.canSnooze(existing?.repeatCount ?: 0, med.maxRepeatCount)) {
                                 val triggerAt = now + med.snoozeMinutes.coerceAtLeast(1) * 60_000L
@@ -128,15 +145,15 @@ class AlarmActionReceiver : BroadcastReceiver() {
                                     SnoozeEntryEntity(
                                         id = existing?.id ?: 0L,
                                         medicineId = medId,
-                                        originalScheduledAtMillis = scheduledAt,
+                                        originalScheduledAtMillis = doseAt
                                         triggerAtMillis = triggerAt,
                                         repeatCount = nextRepeat,
                                     )
                                 )
-                                repo.recordDoseAction(medId, scheduledAt, DoseStatus.SNOOZED)
-                                AlarmScheduler.scheduleSnooze(context, medId, triggerAt, scheduledAt)
+                                repo.recordDoseAction(medId, doseAt, DoseStatus.SNOOZED)
+                                AlarmScheduler.scheduleSnooze(context, medId, triggerAt, doseAt)
                             } else {
-                                repo.recordDoseAction(medId, scheduledAt, DoseStatus.SKIPPED, notes = "پایان تکرار یادآوری")
+                                repo.recordDoseAction(medId, doseAt, DoseStatus.SKIPPED, notes = "پایان تکرار یادآوری")
                             }
                         }
                     }

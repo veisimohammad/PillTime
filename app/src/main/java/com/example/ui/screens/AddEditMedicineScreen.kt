@@ -249,7 +249,7 @@ fun AddEditMedicineScreen(
             name = name.trim(),
             form = form,
             doseLabel = doseLabel.trim().ifBlank { "۱ ${form.defaultUnit}" },
-            dosePerIntake = dosePerIntake.toDoubleOrNull()?.coerceAtLeast(0.1) ?: 1.0,
+            dosePerIntake = PersianFormat.parseDecimal(dosePerIntake)?.coerceAtLeast(0.1) ?: 1.0,
             photoPath = photoPath,
             notes = notes.trim(),
             colorHex = colorHex,
@@ -274,9 +274,9 @@ fun AddEditMedicineScreen(
             maxRepeatCount = maxRepeatCount.coerceIn(0, 10),
             channelVersion = existing?.channelVersion ?: 1,
             trackStock = trackStock,
-            stockQuantity = stockQtyText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
+            stockQuantity = PersianFormat.parseDecimal(stockQtyText)?.coerceAtLeast(0.0) ?: 0.0,
             stockUnit = stockUnit.trim().ifBlank { form.defaultUnit },
-            lowStockThreshold = lowThresholdText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 5.0,
+            lowStockThreshold = PersianFormat.parseDecimal(lowThresholdText)?.coerceAtLeast(0.0) ?: 5.0,
             createdAt = existing?.createdAt ?: System.currentTimeMillis(),
         )
     }

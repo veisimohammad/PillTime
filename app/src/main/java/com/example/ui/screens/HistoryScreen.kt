@@ -266,6 +266,7 @@ private fun HistoryLogCard(
         DoseStatus.TAKEN -> TimelineStatus.TAKEN
         DoseStatus.SKIPPED -> TimelineStatus.SKIPPED
         DoseStatus.SNOOZED -> TimelineStatus.SNOOZED
+        DoseStatus.MISSED -> TimelineStatus.MISSED
     }
     Card(
         shape = RoundedCornerShape(18.dp),

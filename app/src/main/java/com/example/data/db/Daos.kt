@@ -88,11 +88,11 @@ interface MedicineDao {
     @Query("DELETE FROM medicines")
     suspend fun deleteAll()
 
-    @Query("UPDATE medicines SET stockQuantity = MAX(0, stockQuantity - :amount), updatedAt = :now WHERE id = :id AND trackStock = 1")
-    suspend fun decrementStock(id: Long, amount: Double, now: Long = System.currentTimeMillis())
+    @Query("UPDATE medicines SET stockQuantity = MAX(0, stockQuantity - :amount) WHERE id = :id AND trackStock = 1")
+    suspend fun decrementStock(id: Long, amount: Double)
 
-    @Query("UPDATE medicines SET stockQuantity = stockQuantity + :amount, updatedAt = :now WHERE id = :id AND trackStock = 1")
-    suspend fun incrementStock(id: Long, amount: Double, now: Long = System.currentTimeMillis())
+    @Query("UPDATE medicines SET stockQuantity = stockQuantity + :amount WHERE id = :id AND trackStock = 1")
+    suspend fun incrementStock(id: Long, amount: Double)
 }
 
 @Dao

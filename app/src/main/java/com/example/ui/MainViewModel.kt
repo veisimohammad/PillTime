@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.DaruYadApp
 import com.example.alarm.AlarmScheduler
+import com.example.alarm.AlarmForegroundService
 import com.example.alarm.NotificationHelper
 import com.example.core.BackupManager
 import com.example.core.BackupSummary
@@ -21,6 +22,8 @@ import com.example.data.model.TimelineStatus
 import com.example.scheduling.ScheduleEngine
 import com.example.ui.theme.AppThemeMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -118,8 +121,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DaruUiState())
 
-    val todaySummary: StateFlow<TodaySummary> = combine(uiState) { states ->
-        val state = states[0]
+    private var lastToday = JalaliCalendar.startOfDayMillis(System.currentTimeMillis())
+    private val ticker = flow {
+        while (true) {
+            emit(Unit)
+            delay(30_000L)
+        }
+    }
+
+    val todaySummary: StateFlow<TodaySummary> = combine(uiState, ticker) { state, _ ->
+        val today = JalaliCalendar.startOfDayMillis(System.currentTimeMillis())
+        if (today != lastToday) {
+            if (_selectedDateMillis.value == lastToday) _selectedDateMillis.value = today
+            lastToday = today
+        }
         buildTodaySummary(state)
     }.stateIn(
         viewModelScope,
@@ -143,7 +158,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         state.medicines
             .filter { state.selectedTodayPersonId == null || it.personId == state.selectedTodayPersonId }
             .forEach { med ->
-                val times = ScheduleEngine.dosesForDay(med, dayStart)
+                val times = if (med.isEnabled) ScheduleEngine.dosesForDay(med, dayStart)
+                else logsByKey.keys.filter { it.first == med.id }.map { it.second }
                 val person = peopleMap[med.personId]
                 times.forEach { scheduledMillis ->
                     val log = logsByKey[med.id to scheduledMillis]
@@ -151,6 +167,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val status = when {
                         log?.status == DoseStatus.TAKEN -> TimelineStatus.TAKEN
                         log?.status == DoseStatus.SKIPPED -> TimelineStatus.SKIPPED
+                        log?.status == DoseStatus.MISSED -> TimelineStatus.MISSED
                         snooze != null || log?.status == DoseStatus.SNOOZED -> TimelineStatus.SNOOZED
                         scheduledMillis <= now -> TimelineStatus.DUE
                         else -> TimelineStatus.UPCOMING
@@ -208,6 +225,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun markDoseTaken(item: TimelineDoseItem) {
         viewModelScope.launch(Dispatchers.IO) {
             val updated = repo.recordDoseAction(item.medicine.id, item.scheduledAtMillis, DoseStatus.TAKEN)
+            NotificationHelper.clearDoseNotifications(app, repo, item.medicine.id, item.scheduledAtMillis)
             if (updated != null && updated.isLowStock && uiState.value.preferences.lowStockNotifications) {
                 NotificationHelper.showLowStockNotification(app, updated)
             }
@@ -218,6 +236,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun markDoseSkipped(item: TimelineDoseItem) {
         viewModelScope.launch(Dispatchers.IO) {
             repo.recordDoseAction(item.medicine.id, item.scheduledAtMillis, DoseStatus.SKIPPED)
+            NotificationHelper.clearDoseNotifications(app, repo, item.medicine.id, item.scheduledAtMillis)
             showMessage("نوبت «${item.medicine.name}» رد شد.")
         }
     }
@@ -236,6 +255,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
             repo.recordDoseAction(item.medicine.id, item.scheduledAtMillis, DoseStatus.SNOOZED)
+            NotificationHelper.clearDoseNotifications(app, repo, item.medicine.id, item.scheduledAtMillis)
             AlarmScheduler.scheduleSnooze(app, item.medicine.id, triggerAt, item.scheduledAtMillis)
             showMessage("یادآوری دوباره برای ${item.medicine.snoozeMinutes} دقیقه دیگر تنظیم شد.")
         }
@@ -346,8 +366,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun importBackup(uri: Uri) {
         viewModelScope.launch {
             _isBusy.value = true
+            val previous = repo.getAllMedicines()
             val result = BackupManager.importFromUri(app, repo, uri)
             if (result.isSuccess) {
+                AlarmForegroundService.stop(app)
+                previous.forEach {
+                    AlarmScheduler.cancelMedicineAlarm(app, it.id)
+                    NotificationHelper.deleteMedicineChannels(app, it.id)
+                }
                 AlarmScheduler.rescheduleAll(app, repo)
                 val s = result.getOrNull()!!
                 showMessage("بازیابی با موفقیت انجام شد: ${formatSummary(s)}")
